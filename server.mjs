@@ -43,6 +43,23 @@ app.prepare().then(() => {
   const server = http.createServer((req, res) => {
     const reqUrl = new URL(req.url || "/", `http://${req.headers.host || `localhost:${port}`}`);
 
+    if (reqUrl.pathname === "/health") {
+      const snap = store.getSnapshot();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          status: "ok",
+          service: "calmline",
+          twilioConfigured: snap.twilioConfigured,
+          geminiConfigured: snap.geminiConfigured,
+          callStatus: snap.status,
+          twimlEndpoint: "/twiml/voice",
+          wsEndpoint: "/ws/conversation-relay",
+        })
+      );
+      return;
+    }
+
     if (reqUrl.pathname === "/twiml/voice") {
       const host = process.env.PUBLIC_HOST || req.headers.host || `localhost:${port}`;
       const protocol = host.includes("localhost") || host.startsWith("127.") ? "ws" : "wss";
